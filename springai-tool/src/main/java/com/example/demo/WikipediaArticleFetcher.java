@@ -1,71 +1,41 @@
 package com.example.demo;
 
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.util.List;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
-import org.jsoup.Jsoup;
-import org.jsoup.nodes.Document;
-import org.jsoup.nodes.Element;
 import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-
-import com.example.demo.WikipediaArticleFetcher.SearchResponse.SearchResult;
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import tools.jackson.databind.ObjectMapper;
+import org.springframework.web.client.RestClient;
 
 @Service
 public class WikipediaArticleFetcher {
+  record Result(List<Page> pages) {}
+  record Page(String title, String extract) {}
+  record Response(Result query) {}
 
-  private final ObjectMapper objectMapper = new ObjectMapper();
+  private final RestClient wikipedia;
 
-  @JsonIgnoreProperties(ignoreUnknown = true)
-  record SearchResponse(Query query) {
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    record Query(List<SearchResult> search) {
-    }
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    record SearchResult(String title) {
-    }
+  public WikipediaArticleFetcher(@Value("${demo.wiki-url:https://en.wikipedia.org}") String baseUrl) {
+    this.wikipedia = RestClient.builder().baseUrl(baseUrl)
+        .defaultHeader("User-Agent", "SpringAiBlogDemo/2.1 (https://blog.rasc.ch)").build();
   }
 
-  @Tool(description = "Searches for a Wikipedia article and returns the text")
+  @Tool(description = "Search English Wikipedia and return introductory extracts with their article titles")
   public String search(WikipediaQuery query) {
-    System.out.println(
-        "Calling WikipediaArticleFetcher with parameters: " + query.searchQuery());
-    String searchUrl = "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch="
-        + query.searchQuery().replace(" ", "%20") + "&format=json";
-
-    try (HttpClient client = HttpClient.newHttpClient()) {
-      HttpRequest request = HttpRequest.newBuilder().uri(URI.create(searchUrl)).build();
-      var response = client.send(request, HttpResponse.BodyHandlers.ofString());
-      var responseBody = response.body();
-      SearchResponse searchResponse = this.objectMapper.readValue(responseBody,
-          SearchResponse.class);
-
-      if (searchResponse.query().search().isEmpty()) {
-        return "";
-      }
-
-      List<SearchResult> searchResponses = searchResponse.query().search().subList(0,
-          Math.min(searchResponse.query().search().size(), 3));
-      StringBuilder context = new StringBuilder();
-      for (SearchResult sr : searchResponses) {
-        String url = "https://en.wikipedia.org/wiki/" + sr.title().replace(" ", "_");
-        Document doc = Jsoup.connect(url).get();
-        Element mainElement = doc.select("div[id=mw-content-text]").first();
-        String text = mainElement.text();
-        context.append(text.replaceAll("\\[.*?\\]+", ""));
-        context.append("\n\n");
-      }
-      return context.toString();
+    System.out.println("Wikipedia lookup: " + query.searchQuery());
+    var result = this.wikipedia.get().uri(builder -> builder.path("/w/api.php")
+        .queryParam("action", "query").queryParam("generator", "search")
+        .queryParam("gsrsearch", "{query}").queryParam("gsrlimit", 3)
+        .queryParam("prop", "extracts").queryParam("exintro", 1).queryParam("explaintext", 1)
+        .queryParam("exlimit", 3).queryParam("format", "json").queryParam("formatversion", 2)
+        .build(query.searchQuery())).retrieve().requiredBody(Response.class);
+    if (result.query() == null || result.query().pages() == null) {
+      return "No matching Wikipedia articles.";
     }
-    catch (Exception e) {
-      throw new RuntimeException(e);
-    }
+    return result.query().pages().stream().filter(page -> Objects.nonNull(page.extract()))
+        .map(page -> page.title() + "\n" + page.extract())
+        .collect(Collectors.joining("\n\n"));
   }
-
 }

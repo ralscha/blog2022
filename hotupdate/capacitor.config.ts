@@ -7,6 +7,8 @@ const config: CapacitorConfig = {
   plugins: {
     CapacitorUpdater: {
       autoUpdate: false,
+      // Web bundles have their own version sequence, independent of the native app.
+      builtinMinimum: false,
       statsUrl: '',
     },
   },

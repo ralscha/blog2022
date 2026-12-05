@@ -1,151 +1,37 @@
 package com.example.demo;
 
-import java.util.Arrays;
+import java.nio.file.Path;
 import java.util.List;
-import java.util.Map;
 
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.api.Advisor;
 import org.springframework.ai.chat.client.advisor.vectorstore.QuestionAnswerAdvisor;
 import org.springframework.ai.document.Document;
-import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.ai.rag.advisor.RetrievalAugmentationAdvisor;
 import org.springframework.ai.rag.preretrieval.query.expansion.MultiQueryExpander;
 import org.springframework.ai.rag.preretrieval.query.transformation.RewriteQueryTransformer;
 import org.springframework.ai.rag.retrieval.search.VectorStoreDocumentRetriever;
-import org.springframework.ai.reader.ExtractedTextFormatter;
 import org.springframework.ai.reader.pdf.PagePdfDocumentReader;
 import org.springframework.ai.reader.pdf.config.PdfDocumentReaderConfig;
 import org.springframework.ai.transformer.splitter.TokenTextSplitter;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.CommandLineRunner;
+import org.springframework.ai.vectorstore.filter.FilterExpressionBuilder;
+import org.springframework.boot.ApplicationArguments;
+import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.client.RestClient;
 
 @SpringBootApplication
-public class DemoApplication implements CommandLineRunner {
-
-  public static void main(String[] args) {
-    SpringApplication.run(DemoApplication.class, args);
-  }
-
-  private final RestTemplate restTemplate = new RestTemplate();
-  private final TokenTextSplitter splitter = new TokenTextSplitter();
-
-  private final ChatClient chatClient;
-  private final ChatClient.Builder chatClientBuilder;
-
-  public DemoApplication(ChatClient.Builder chatClientBuilder) {
-    this.chatClientBuilder = chatClientBuilder;
-    this.chatClient = chatClientBuilder.build();
-  }
-
-  @Autowired
-  private EmbeddingModel embeddingModel;
-
-  private void embeddingDemo() {
-    List<float[]> embeddings = this.embeddingModel.embed(List.of("Hello", "World"));
-    for (float[] embedding : embeddings) {
-      System.out.println(Arrays.toString(embedding));
-      System.out.println("Embedding size: " + embedding.length);
-    }
-  }
-
-  @Autowired
-  VectorStore vectorStore;
-
-  @Override
-  public void run(String... args) throws Exception {
-    // simple();
-    // embeddingDemo();
-    ingest();
-    rag1();
-    rag2();
-    ragAdvanced1();
-    ragAdvanced2();
-  }
-
-  private void simple() {
-    List<Document> documents = List.of(new Document(
-        "The autumn leaves dance silently as they paint the ground in shades of amber and gold.",
-        Map.of("id", "1")),
-        new Document(
-            "Quantum computers manipulate reality at the edge of what's possible in our universe.",
-            Map.of("id", "2")),
-        new Document(
-            "Through the telescope, distant galaxies tell stories of time's infinite passage.",
-            Map.of("id", "3")),
-        new Document(
-            "Children's laughter echoes across the playground like wind chimes in a gentle breeze.",
-            Map.of("id", "4")),
-        new Document(
-            "Deep in the ocean's trenches, bioluminescent creatures create their own constellations.",
-            Map.of("id", "5")));
-
-    this.vectorStore.add(documents);
-
-    List<Document> foundDocuments = this.vectorStore.similaritySearch(
-        SearchRequest.builder().query("Tell me more about quantum computers").topK(3)
-            .similarityThreshold(0.6).build());
-
-    for (Document document : foundDocuments) {
-      System.out.println(document.getMetadata().get("id"));
-    }
-  }
-
-  private void rag1() {
-    String response = this.chatClient.prompt()
-        .advisors(QuestionAnswerAdvisor.builder(this.vectorStore).build())
-        .user("What are the main causes of the climate change?").call().content();
-    System.out.println(response);
-    System.out.println("===========================");
-  }
-
-  private void rag2() {
-    var qaAdvisor = QuestionAnswerAdvisor.builder(this.vectorStore)
-        .searchRequest(SearchRequest.builder().similarityThreshold(0.6).topK(20).build())
-        .build();
-    String response = this.chatClient.prompt().advisors(qaAdvisor)
-        .user("What are the main causes of the climate change?").call().content();
-    System.out.println(response);
-    System.out.println("===========================");
-  }
-
-  private void ragAdvanced1() {
-    Advisor retrievalAugmentationAdvisor = RetrievalAugmentationAdvisor.builder()
-        .queryTransformers(RewriteQueryTransformer.builder()
-            .chatClientBuilder(this.chatClientBuilder.build().mutate()).build())
-        .documentRetriever(VectorStoreDocumentRetriever.builder().similarityThreshold(0.5)
-            .topK(20).vectorStore(this.vectorStore).build())
-        .build();
-
-    String response = this.chatClient.prompt().advisors(retrievalAugmentationAdvisor)
-        .user("What are the main causes of the climate change?").call().content();
-    System.out.println(response);
-    System.out.println("===========================");
-  }
-
-  private void ragAdvanced2() {
-    Advisor retrievalAugmentationAdvisor = RetrievalAugmentationAdvisor.builder()
-        .queryExpander(MultiQueryExpander.builder()
-            .chatClientBuilder(this.chatClientBuilder.build().mutate())
-            .includeOriginal(true).numberOfQueries(3).build())
-        .documentRetriever(VectorStoreDocumentRetriever.builder().similarityThreshold(0.5)
-            .topK(20).vectorStore(this.vectorStore).build())
-        .build();
-
-    String response = this.chatClient.prompt().advisors(retrievalAugmentationAdvisor)
-        .user("What are the main causes of the climate change?").call().content();
-    System.out.println(response);
-    System.out.println("===========================");
-  }
-
-  private final static List<String> urls = List.of(
+public class DemoApplication implements ApplicationRunner {
+  private static final String QUESTION = "What are the main causes of climate change?";
+  private static final List<String> REPORTS = List.of(
       "https://www.ipcc.ch/site/assets/uploads/2025/01/2407_CDR_CCUS_Report.pdf",
       "https://www.ipcc.ch/site/assets/uploads/2023/07/IPCC_2023_Workshop_Report_Scenarios.pdf",
       "https://www.ipcc.ch/site/assets/uploads/2018/05/EMR_TGICA_Future.pdf",
@@ -162,29 +48,96 @@ public class DemoApplication implements CommandLineRunner {
       "https://www.ipcc.ch/site/assets/uploads/sites/2/2022/06/SR15_Chapter_5_LR.pdf",
       "https://www.ipcc.ch/site/assets/uploads/sites/2/2022/06/SR15_AnnexI.pdf");
 
-  private void ingest() {
-    for (String url : urls) {
-      byte[] pdfBytes = this.restTemplate.getForObject(url, byte[].class);
-      List<Document> documents = loadPdfs(new ByteArrayResource(pdfBytes) {
-        @Override
-        public String getFilename() {
-          return url;
-        }
-      });
-      this.vectorStore.add(documents);
+  private final ChatClient chat;
+  private final VectorStore store;
+  private final JdbcTemplate jdbc;
+  private final TransactionTemplate transaction;
+  private final RestClient http = RestClient.create();
+  private final TokenTextSplitter splitter = TokenTextSplitter.builder()
+      .withChunkSize(800).withChunkOverlap(80).build();
+
+  public DemoApplication(ChatClient.Builder builder, VectorStore store, JdbcTemplate jdbc,
+      TransactionTemplate transaction) {
+    this.chat = builder.build();
+    this.store = store;
+    this.jdbc = jdbc;
+    this.transaction = transaction;
+  }
+
+  public static void main(String[] args) {
+    SpringApplication.run(DemoApplication.class, args).close();
+  }
+
+  @Override
+  public void run(ApplicationArguments arguments) {
+    List<String> args = arguments.getNonOptionArgs();
+    if (args.isEmpty()) {
+      REPORTS.forEach(this::index);
+      for (String mode : List.of("basic", "filtered", "rewrite", "expand")) {
+        ask(mode, QUESTION);
+      }
+    }
+    else if (args.size() == 2 && args.getFirst().equals("index")) {
+      index(args.get(1));
+    }
+    else if (args.size() >= 3 && args.getFirst().equals("ask")) {
+      ask(args.get(1), String.join(" ", args.subList(2, args.size())));
+    }
+    else {
+      throw new IllegalArgumentException("Use index <PDF path or HTTPS URL> or ask <basic|filtered|rewrite|expand> <question>");
     }
   }
 
-  List<Document> loadPdfs(Resource resourcePdf) {
+  private void index(String location) {
+    Resource pdf;
+    String source;
+    if (location.startsWith("https://")) {
+      source = location;
+      byte[] bytes = this.http.get().uri(location).retrieve().requiredBody(byte[].class);
+      pdf = new ByteArrayResource(bytes) {
+        @Override public String getFilename() { return location; }
+      };
+    }
+    else {
+      Path path = Path.of(location).toAbsolutePath().normalize();
+      source = path.toString();
+      pdf = new FileSystemResource(path);
+    }
 
-    PagePdfDocumentReader pdfReader = new PagePdfDocumentReader(resourcePdf,
-        PdfDocumentReaderConfig.builder().withPageTopMargin(0).withPageBottomMargin(0)
-            .withPageExtractedTextFormatter(
-                ExtractedTextFormatter.builder().withNumberOfTopTextLinesToDelete(0)
-                    .withNumberOfBottomTextLinesToDelete(0).build())
-            .withPagesPerDocument(1).build());
-
-    return this.splitter.apply(pdfReader.read());
+    var reader = new PagePdfDocumentReader(pdf,
+        PdfDocumentReaderConfig.builder().withPagesPerDocument(1).build());
+    List<Document> chunks = this.splitter.apply(reader.read()).stream()
+        .map(chunk -> chunk.mutate().metadata("report_source", source).build()).toList();
+    if (chunks.isEmpty()) {
+      throw new IllegalArgumentException("No extractable text in " + source);
+    }
+    this.transaction.executeWithoutResult(status -> {
+      this.jdbc.queryForList("select pg_advisory_xact_lock(hashtextextended(?, 0))", source);
+      this.store.delete(new FilterExpressionBuilder().eq("report_source", source).build());
+      this.store.add(chunks);
+    });
+    System.out.printf("Indexed %d chunks from %s%n", chunks.size(), source);
   }
 
+  private void ask(String mode, String question) {
+    Advisor advisor = switch (mode) {
+      case "basic" -> QuestionAnswerAdvisor.builder(this.store).build();
+      case "filtered" -> QuestionAnswerAdvisor.builder(this.store)
+          .searchRequest(SearchRequest.builder().topK(20).similarityThreshold(0.6).build()).build();
+      case "rewrite" -> RetrievalAugmentationAdvisor.builder().taskExecutor(Runnable::run)
+          .queryTransformers(RewriteQueryTransformer.builder().chatClientBuilder(this.chat.mutate()).build())
+          .documentRetriever(retriever()).build();
+      case "expand" -> RetrievalAugmentationAdvisor.builder().taskExecutor(Runnable::run)
+          .queryExpander(MultiQueryExpander.builder().chatClientBuilder(this.chat.mutate())
+              .numberOfQueries(3).includeOriginal(true).build())
+          .documentRetriever(retriever()).build();
+      default -> throw new IllegalArgumentException("Unknown retrieval mode: " + mode);
+    };
+    System.out.println(this.chat.prompt().advisors(advisor).user(question).call().content());
+  }
+
+  private VectorStoreDocumentRetriever retriever() {
+    return VectorStoreDocumentRetriever.builder().vectorStore(this.store)
+        .topK(20).similarityThreshold(0.5).build();
+  }
 }
