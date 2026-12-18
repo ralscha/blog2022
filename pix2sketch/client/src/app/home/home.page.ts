@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import {
   IonButton,
   IonContent,
@@ -28,35 +28,31 @@ interface SketchResponse {
   imports: [IonHeader, IonToolbar, IonTitle, IonContent, IonButton, IonIcon, IonProgressBar],
 })
 export class HomePage {
-  image: ArrayBuffer | undefined;
-  imageData: string | undefined;
-  error: string | undefined;
-  sketchResponse: SketchResponse | undefined;
-  processing = false;
+  readonly imageData = signal<string | undefined>(undefined);
+  readonly error = signal<string | undefined>(undefined);
+  readonly sketchResponse = signal<SketchResponse | undefined>(undefined);
+  readonly processing = signal(false);
   private readonly httpClient = inject(HttpClient);
-  private readonly changeDetectorRef = inject(ChangeDetectorRef);
 
   constructor() {
     addIcons({ cameraOutline });
   }
 
   selectImage() {
-    this.error = undefined;
-    this.image = undefined;
-    this.sketchResponse = undefined;
+    this.error.set(undefined);
+    this.imageData.set(undefined);
+    this.sketchResponse.set(undefined);
 
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = 'image/*';
     input.onchange = () => {
       const file = input.files![0];
-      this.imageData = URL.createObjectURL(file);
-      this.changeDetectorRef.markForCheck();
+      this.imageData.set(URL.createObjectURL(file));
       const reader = new FileReader();
       reader.onload = () => {
         if (reader.result instanceof ArrayBuffer) {
-          this.image = reader.result;
-          this.postRequest();
+          this.postRequest(reader.result);
         }
       };
       reader.readAsArrayBuffer(file);
@@ -64,26 +60,18 @@ export class HomePage {
     input.click();
   }
 
-  postRequest() {
-    this.processing = true;
-    this.changeDetectorRef.markForCheck();
+  postRequest(image: ArrayBuffer) {
+    this.processing.set(true);
     this.httpClient
-      .post<SketchResponse>(`${environment.SERVER_URL}/sketch`, this.image)
-      .pipe(
-        finalize(() => {
-          this.processing = false;
-          this.changeDetectorRef.markForCheck();
-        }),
-      )
+      .post<SketchResponse>(`${environment.SERVER_URL}/sketch`, image)
+      .pipe(finalize(() => this.processing.set(false)))
       .subscribe({
         next: (response) => {
-          this.sketchResponse = response;
-          this.changeDetectorRef.markForCheck();
+          this.sketchResponse.set(response);
         },
         error: (error) => {
           console.log(error);
-          this.error = error.message;
-          this.changeDetectorRef.markForCheck();
+          this.error.set(error.message);
         },
       });
   }

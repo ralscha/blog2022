@@ -1,11 +1,10 @@
 import {
   ChangeDetectionStrategy,
-  ChangeDetectorRef,
   Component,
   ElementRef,
-  inject,
   OnDestroy,
   viewChild,
+  signal,
 } from '@angular/core';
 import { IonContent, IonHeader, IonLabel, IonTitle, IonToolbar } from '@ionic/angular';
 import { AudioAnalyzer } from './audio-analyzer';
@@ -21,8 +20,7 @@ export class SpeechPage implements OnDestroy {
   static readonly SAMPLING_RATE = 16_000;
 
   readonly canvas = viewChild.required<ElementRef>('canvas');
-  private readonly changeDetectorRef = inject(ChangeDetectorRef);
-  modelReady = false;
+  readonly modelReady = signal(false);
   private ctx!: CanvasRenderingContext2D;
   private snakeSize = 10;
   private width = 300;
@@ -48,8 +46,7 @@ export class SpeechPage implements OnDestroy {
     const onMessageReceived = (e: MessageEvent) => {
       switch (e.data.status) {
         case 'ready':
-          this.modelReady = true;
-          this.changeDetectorRef.markForCheck();
+          this.modelReady.set(true);
           this.startListen();
           break;
         case 'complete':

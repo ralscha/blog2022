@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, computed, signal } from '@angular/core';
 
 import { HttpClient } from '@angular/common/http';
 import { SwPush } from '@angular/service-worker';
@@ -11,73 +11,59 @@ import { environment } from '../environments/environment';
   styleUrls: ['app.component.css'],
 })
 export class AppComponent implements OnInit {
-  subscribed = false;
-  webPushSupported = false;
-  permissionDenied = false;
-  enabled = false;
   readonly #httpClient = inject(HttpClient);
   readonly #swPush = inject(SwPush);
-  #serverPublicKey: string | null = null;
-  #currentSubscription: PushSubscription | null = null;
+  readonly #currentSubscription = signal<PushSubscription | null>(null);
+  readonly subscribed = computed(() => this.#currentSubscription() !== null);
+  readonly permissionDenied = signal(false);
+
+  // On iOS, Web Push is only available to installed web apps.
+  readonly webPushSupported =
+    this.#swPush.isEnabled && (!('standalone' in navigator) || navigator.standalone === true);
 
   async ngOnInit() {
-    // standalone: boolean indicating whether the browser is running in standalone mode.
-    // Available on Apple's iOS Safari only
-    const isIOS = 'standalone' in window.navigator;
-    const isIOSStandalone =
-      'standalone' in window.navigator && window.navigator.standalone === true;
-    this.enabled = this.#swPush.isEnabled;
-    if (this.#swPush.isEnabled && (!isIOS || isIOSStandalone)) {
-      this.webPushSupported = true;
-
-      // fetch the current subscription
-      this.#currentSubscription = await firstValueFrom(this.#swPush.subscription);
-      if (this.#currentSubscription) {
-        this.subscribed = true;
-        await lastValueFrom(
-          this.#httpClient.post(`${environment.SERVER_URL}/subscribe`, this.#currentSubscription),
-        );
-      }
-    } else {
-      this.webPushSupported = false;
+    if (!this.webPushSupported) {
+      return;
+    }
+    const subscription = await firstValueFrom(this.#swPush.subscription);
+    if (subscription) {
+      this.#currentSubscription.set(subscription);
+      await this.register(subscription);
     }
   }
 
   async subscribe() {
-    if (!this.#currentSubscription) {
-      this.#serverPublicKey = await lastValueFrom(
-        this.#httpClient.get(`${environment.SERVER_URL}/publicKey`, { responseType: 'text' }),
-      );
+    const serverPublicKey = await lastValueFrom(
+      this.#httpClient.get(`${environment.SERVER_URL}/publicKey`, { responseType: 'text' }),
+    );
 
-      try {
-        this.#currentSubscription = await this.#swPush.requestSubscription({
-          serverPublicKey: this.#serverPublicKey!,
-        });
-      } catch (e) {
-        console.error(e);
-        this.permissionDenied = true;
-        return;
-      }
+    let subscription: PushSubscription;
+    try {
+      subscription = await this.#swPush.requestSubscription({ serverPublicKey });
+    } catch (e) {
+      console.error(e);
+      this.permissionDenied.set(true);
+      return;
     }
 
-    if (this.#currentSubscription) {
-      await lastValueFrom(
-        this.#httpClient.post(`${environment.SERVER_URL}/subscribe`, this.#currentSubscription),
-      );
-      this.subscribed = true;
-    } else {
-      this.subscribed = false;
-    }
+    await this.register(subscription);
+    this.#currentSubscription.set(subscription);
+  }
+
+  private register(subscription: PushSubscription) {
+    return lastValueFrom(
+      this.#httpClient.post(`${environment.SERVER_URL}/subscribe`, subscription),
+    );
   }
 
   async unsubscribe() {
-    if (this.#currentSubscription) {
-      await this.#currentSubscription.unsubscribe();
+    const subscription = this.#currentSubscription();
+    if (subscription) {
+      await subscription.unsubscribe();
       await lastValueFrom(
-        this.#httpClient.post(`${environment.SERVER_URL}/unsubscribe`, this.#currentSubscription),
+        this.#httpClient.post(`${environment.SERVER_URL}/unsubscribe`, subscription),
       );
-      this.#currentSubscription = null;
-      this.subscribed = false;
+      this.#currentSubscription.set(null);
     }
   }
 }

@@ -1,7 +1,7 @@
 <ion-header [translucent]="true">
   <ion-toolbar>
     <ion-title> pix2sketch </ion-title>
-    @if (processing) {
+    @if (processing()) {
       <ion-progress-bar type="indeterminate" />
     }
   </ion-toolbar>
@@ -15,16 +15,16 @@
   </ion-header>
 
   <div class="container">
-    <ion-button (click)="selectImage()" [disabled]="processing">
+    <ion-button (click)="selectImage()" [disabled]="processing()">
       <ion-icon name="camera-outline" slot="start" />
       Select Image
     </ion-button>
     <div>
-      @if (image) {
+      @if (imageData(); as imageData) {
         <img class="selectedImage" [src]="imageData" alt="selected_image" />
       }
     </div>
-    @if (sketchResponse) {
+    @if (sketchResponse(); as sketchResponse) {
       <img
         class="sketch"
         [src]="'data:image/jpg;base64,' + sketchResponse.imageBase64"
@@ -32,7 +32,7 @@
       />
       <p class="ion-margin">{{ sketchResponse.description }}</p>
     }
-    @if (error) {
+    @if (error(); as error) {
       <p class="ion-margin error">{{ error }}</p>
     }
   </div>
