@@ -4,7 +4,7 @@ go 1.27.4
 
 require (
 	github.com/docker/docker v28.5.2+incompatible
-	google.golang.org/genai v1.80.0
+	google.golang.org/genai v1.82.0
 )
 
 require (
