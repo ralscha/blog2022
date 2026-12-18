@@ -59,7 +59,6 @@ updates:
   - /hibp-go/client
   - /hibp-go/pebble
   - /llmsearch
-  - /passwordless-dev-go/server
   - /pix2sketch/server
   - /s3-fast-list
   - /sqsprotobuf/go_to_java/producer
@@ -162,7 +161,6 @@ updates:
   - /awsbackend_oauth2/client
   - /dexiejs-livequery
   - /hotupdate
-  - /passwordless-dev-go/client
   - /pix2sketch/client
   - /pix2sketch/clienttalk
   - /pockettodo/todo
