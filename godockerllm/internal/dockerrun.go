@@ -15,7 +15,7 @@ import (
 	"github.com/docker/docker/pkg/stdcopy"
 )
 
-const dockerImage = "golang:1.26.0-alpine3.23"
+const dockerImage = "golang:1.27.5-alpine3.25"
 
 func RunCodeInDocker(code string, timeout time.Duration) (string, string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)

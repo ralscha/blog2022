@@ -5,6 +5,7 @@ import {
   PreTrainedModel,
   PreTrainedTokenizer,
   Processor,
+  Tensor,
   TextStreamer,
 } from '@huggingface/transformers';
 
@@ -33,8 +34,7 @@ class AutomaticSpeechRecognitionPipeline {
 
 let processing = false;
 
-// @ts-ignore
-async function generate({ audio, language }) {
+async function generate({ audio, language }: { audio: Float32Array; language: string }) {
   if (processing) {
     return;
   }
@@ -51,13 +51,17 @@ async function generate({ audio, language }) {
 
   const inputs = await processor(audio);
 
-  const outputs: any = await model.generate({
+  const outputs = await model.generate({
     ...inputs,
     max_new_tokens: 64,
     language,
     streamer,
   });
 
+  if (!(outputs instanceof Tensor)) {
+    processing = false;
+    throw new Error('Expected generated token IDs');
+  }
   const outputText = tokenizer.batch_decode(outputs, { skip_special_tokens: true });
 
   self.postMessage({

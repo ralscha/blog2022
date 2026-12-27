@@ -1,6 +1,4 @@
 import { Routes } from '@angular/router';
-import { EditPage } from './todo/edit/edit.page';
-import { ListPage } from './todo/list/list.page';
 import { TodoResolver } from './todo/todo.resolver';
 
 export const routes: Routes = [
@@ -11,21 +9,21 @@ export const routes: Routes = [
   },
   {
     path: 'todo',
-    component: ListPage,
+    loadComponent: () => import('./todo/list/list.page').then(m => m.ListPage),
   },
   {
     path: 'todo/edit',
     children: [
       {
         path: ':id',
-        component: EditPage,
+        loadComponent: () => import('./todo/edit/edit.page').then(m => m.EditPage),
         resolve: {
           todo: TodoResolver,
         },
       },
       {
         path: '',
-        component: EditPage,
+        loadComponent: () => import('./todo/edit/edit.page').then(m => m.EditPage),
         resolve: {
           todo: TodoResolver,
         },

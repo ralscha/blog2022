@@ -6,19 +6,20 @@ authors = ["Ralph Schaer <ralphschaer@gmail.com>"]
 
 [tool.poetry.dependencies]
 python = "^3.11"
-transformers = "^4.46.0"
-onnxruntime = "^1.19.2"
-optimum = "^1.23.2"
-onnx = "^1.17.0"
-tqdm = "^4.66.5"
-onnx-graphsurgeon = "^0.5.2"
-onnxslim = "^0.1.35"
-accelerate = "^1.0.1"
-torch = "^2.5.0"
-dill = "^0.3.9"
-fsspec = "^2024.10.0"
-multiprocess = "^0.70.17"
-onnxconverter-common = "^1.14.0"
+transformers = ">=4.57,<4.58"
+onnx-ir = "^1.2.0"
+onnxruntime = "^1.32.0"
+optimum-onnx = "^0.1.0"
+onnx = "^1.24.0"
+tqdm = "^4.70.2"
+onnx-graphsurgeon = "^0.6.1"
+onnxslim = "^0.1.101"
+accelerate = "^1.16.0"
+torch = "^2.16.0"
+dill = "^0.4.1"
+fsspec = "^2026.9.0"
+multiprocess = "^0.70.19"
+onnxconverter-common = "^1.16.0"
 
 
 [build-system]

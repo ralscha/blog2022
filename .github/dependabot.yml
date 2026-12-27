@@ -232,7 +232,3 @@ updates:
       update-types:
       - minor
       - patch
-  ignore:
-  - dependency-name: pandas-stubs
-    versions:
-    - '>=2.3'

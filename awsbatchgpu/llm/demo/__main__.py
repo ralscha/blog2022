@@ -8,7 +8,7 @@ import boto3
 from botocore.exceptions import ClientError
 from mypy_boto3_s3.client import S3Client
 from vllm import LLM
-from vllm.entrypoints.chat_utils import ChatCompletionMessageParam
+from vllm.renderers.chat_utils import ChatCompletionMessageParam
 from vllm.sampling_params import SamplingParams
 
 logger = logging.getLogger(__name__)
@@ -79,6 +79,8 @@ def setup_model(s3_client: S3Client, bucket_name: str, prefix_key: str) -> LLM:
     return LLM(
         model=model_path,
         tokenizer_mode="mistral",
+        config_format="mistral",
+        load_format="mistral",
         tensor_parallel_size=4,
         max_model_len=101792,
     )
@@ -90,6 +92,7 @@ def process_image(
     try:
         response = s3_client.get_object(Bucket=bucket_name, Key=image["s3Key"])
         image_data = response["Body"].read()
+        media_type = response.get("ContentType", "image/jpeg")
         image_base64 = base64.b64encode(image_data).decode("utf-8")
 
         messages: list[ChatCompletionMessageParam] = [
@@ -97,7 +100,10 @@ def process_image(
                 "role": "user",
                 "content": [
                     {"type": "text", "text": prompt},
-                    {"type": "image_url", "image_url": {"url": image_base64}},
+                    {
+                        "type": "image_url",
+                        "image_url": {"url": f"data:{media_type};base64,{image_base64}"},
+                    },
                 ],
             },
         ]

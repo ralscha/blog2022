@@ -1,7 +1,7 @@
 github.com/bits-and-blooms/bitset v1.24.4/go.mod h1:7hO7Gc7Pp1vODcmWvKMRA9BNmbv6a/7QIWpPxHddWR8=
 github.com/bits-and-blooms/bitset v1.30.0 h1:6hfTqCR1/asc49NZlk4RR/X+IFGcl75YlV2AvKesMCk=
 github.com/bits-and-blooms/bitset v1.30.0/go.mod h1:7hO7Gc7Pp1vODcmWvKMRA9BNmbv6a/7QIWpPxHddWR8=
-github.com/bits-and-blooms/bloom/v3 v3.7.2 h1:uyYJpGbaKvwCrZYhAz3YL/WXlchcTdvHpijCYW9bsBQ=
-github.com/bits-and-blooms/bloom/v3 v3.7.2/go.mod h1:Lc0qX8b7ycRJWL4prSl1hJna27N/55ESEY4cmtOVCcE=
+github.com/bits-and-blooms/bloom/v3 v3.7.3 h1:cQjqL/hJ5Wzfxmst1RaGExkWkq6xMB5mo2LotJBnZBQ=
+github.com/bits-and-blooms/bloom/v3 v3.7.3/go.mod h1:Lc0qX8b7ycRJWL4prSl1hJna27N/55ESEY4cmtOVCcE=
 github.com/twmb/murmur3 v1.1.8 h1:8Yt9taO/WN3l08xErzjeschgZU2QSrwm1kclYq+0aRg=
 github.com/twmb/murmur3 v1.1.8/go.mod h1:Qq/R7NUyOfr65zD+6Q5IHKsJLwP7exErjN6lyyq3OSQ=

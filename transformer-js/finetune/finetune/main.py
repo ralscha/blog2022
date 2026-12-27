@@ -93,7 +93,7 @@ if __name__ == '__main__':
     gradient_accumulation_steps=2,
     optim="paged_adamw_32bit",
     num_train_epochs=5,
-    evaluation_strategy="steps",
+    eval_strategy="steps",
     eval_steps=0.2,
     logging_steps=1,
     warmup_steps=10,
@@ -101,19 +101,18 @@ if __name__ == '__main__':
     learning_rate=2e-4,
     fp16=True,
     bf16=False,
-    group_by_length=True,
+    train_sampling_strategy="group_by_length",
+    max_length=512,
+    dataset_text_field="text",
+    packing=False,
   )
 
   trainer = SFTTrainer(
     model=model,
     train_dataset=dataset["train"],
     eval_dataset=dataset["test"],
-    peft_config=peft_config,
-    max_seq_length=512,
-    dataset_text_field="text",
-    tokenizer=tokenizer,
+    processing_class=tokenizer,
     args=training_arguments,
-    packing=False,
   )
 
   # Train model
@@ -132,11 +131,11 @@ if __name__ == '__main__':
                                          add_generation_prompt=True)
   inputs = tokenizer(prompt, return_tensors='pt', padding=True,
                      truncation=True).to("cuda")
-  outputs = model.generate(**inputs, max_length=150,
+  outputs = model.generate(**inputs, max_new_tokens=150,
                            num_return_sequences=1)
   text = tokenizer.decode(outputs[0], skip_special_tokens=True)
   print(text.split("assistant")[1])
 
   # Save model
   trainer.model.save_pretrained(new_model)
-  trainer.model.push_to_hub(new_model, use_temp_dir=False, token="hf_")
+  trainer.model.push_to_hub(new_model)

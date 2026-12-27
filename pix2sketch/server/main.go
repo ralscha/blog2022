@@ -6,8 +6,8 @@ import (
 	"runtime/debug"
 
 	"github.com/lmittmann/tint"
-	"github.com/openai/openai-go"
-	"github.com/openai/openai-go/azure"
+	"github.com/openai/openai-go/v4"
+	"github.com/openai/openai-go/v4/azure"
 	"github.com/spf13/viper"
 )
 

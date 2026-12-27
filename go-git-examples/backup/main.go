@@ -8,8 +8,7 @@ import (
 	"fmt"
 	"github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing/transport/ssh"
-	"github.com/google/go-github/v53/github"
-	"golang.org/x/oauth2"
+	"github.com/google/go-github/v94/github"
 	"io"
 	"log"
 	"os"
@@ -21,24 +20,22 @@ func main() {
 	token := os.Getenv("GITHUB_BACKUP_TOKEN")
 
 	ctx := context.Background()
-	ts := oauth2.StaticTokenSource(
-		&oauth2.Token{AccessToken: token},
-	)
+	client, err := github.NewClient(github.WithAuthToken(token))
+	if err != nil {
+		log.Fatal(err)
+	}
 
-	tc := oauth2.NewClient(ctx, ts)
-	client := github.NewClient(tc)
-
-	opt := &github.RepositoryListOptions{
+	opt := &github.RepositoryListByAuthenticatedUserOptions{
 		Visibility:  "all",
 		Affiliation: "owner",
 		Sort:        "full_name",
 		Direction:   "asc",
-		PerPage:     25,
+		ListOptions: github.ListOptions{PerPage: 25},
 	}
 
 	var allRepos []*github.Repository
 	for {
-		repos, resp, err := client.Repositories.List(context.Background(), "", opt)
+		repos, resp, err := client.Repositories.ListByAuthenticatedUser(ctx, opt)
 		if err != nil {
 			log.Fatal(err)
 		}

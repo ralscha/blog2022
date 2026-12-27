@@ -3,8 +3,8 @@ module replybot
 go 1.27.4
 
 require (
-	github.com/bluesky-social/indigo v0.0.0-20261204211442-b198a45c3726
-	github.com/firebase/genkit/go v1.14.0
+	github.com/bluesky-social/indigo v0.0.0-20261223152000-15c6a3782407
+	github.com/firebase/genkit/go v1.15.0
 	github.com/joho/godotenv v1.5.1
 )
 

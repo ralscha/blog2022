@@ -9,7 +9,7 @@ import (
 	"slices"
 
 	"github.com/h2non/filetype"
-	"github.com/openai/openai-go"
+	"github.com/openai/openai-go/v4"
 	ffmpeg "github.com/u2takey/ffmpeg-go"
 )
 
@@ -146,7 +146,7 @@ func (app *application) textToSpeech(w http.ResponseWriter, r *http.Request) {
 	resp, err := app.azureOpenAIClient.Audio.Speech.New(r.Context(), openai.AudioSpeechNewParams{
 		Model:          "tts-hd",
 		Input:          input,
-		Voice:          openai.AudioSpeechNewParamsVoiceAsh,
+		Voice:          openai.AudioSpeechNewParamsVoiceUnion{OfString: openai.String("ash")},
 		ResponseFormat: openai.AudioSpeechNewParamsResponseFormatMP3,
 	})
 

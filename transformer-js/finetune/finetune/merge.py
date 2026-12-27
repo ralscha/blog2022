@@ -12,8 +12,7 @@ tokenizer = AutoTokenizer.from_pretrained(base_model)
 base_model_reload = AutoModelForCausalLM.from_pretrained(
   base_model,
   return_dict=True,
-  low_cpu_mem_usage=True,
-  torch_dtype=torch.float16,
+  dtype=torch.float16,
   device_map="auto",
   trust_remote_code=True,
 )
@@ -29,7 +28,7 @@ pipe = pipeline(
   "text-generation",
   model=model,
   tokenizer=tokenizer,
-  torch_dtype=torch.float16,
+  dtype=torch.float16,
   device_map="auto",
 )
 
@@ -39,5 +38,5 @@ print(outputs[0]["generated_text"])
 # Save and push to hub
 model.save_pretrained(new_model)
 tokenizer.save_pretrained(new_model)
-model.push_to_hub(new_model, use_temp_dir=False, token="hf_")
-tokenizer.push_to_hub(new_model, use_temp_dir=False, token="hf_")
+model.push_to_hub(new_model)
+tokenizer.push_to_hub(new_model)

@@ -10,7 +10,7 @@ import { IonContent, IonHeader, IonLabel, IonTitle, IonToolbar } from '@ionic/an
 import { AudioAnalyzer } from './audio-analyzer';
 
 @Component({
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-speech',
   templateUrl: './speech.page.html',
   styleUrl: './speech.page.scss',

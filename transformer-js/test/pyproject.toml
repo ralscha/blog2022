@@ -6,8 +6,8 @@ authors = ["Ralph Schaer <ralphschaer@gmail.com>"]
 
 [tool.poetry.dependencies]
 python = "^3.11"
-transformers = "^4.46.0"
-torch = "^2.5.0"
+transformers = "^5.27.1"
+torch = "^2.16.0"
 
 [build-system]
 requires = ["poetry-core"]

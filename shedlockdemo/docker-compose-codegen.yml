@@ -5,7 +5,7 @@
 services:
 
   postgres:
-    image: postgres:18-alpine
+    image: postgres:19.0-alpine
     environment:
       POSTGRES_DB: shedlockdemo
       POSTGRES_USER: postgres
@@ -18,7 +18,7 @@ services:
       start_period: 10s
 
   codegen:
-    image: maven:3.9-eclipse-temurin-26-alpine
+    image: maven:3.10.3-eclipse-temurin-27-alpine
     depends_on:
       postgres:
         condition: service_healthy

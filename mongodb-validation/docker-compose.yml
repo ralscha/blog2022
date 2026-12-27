@@ -1,6 +1,6 @@
 services:
   mongodb:
-    image: mongo:latest
+    image: mongo:9.0.9
     container_name: mongodb-validation
     restart: unless-stopped
     ports:
